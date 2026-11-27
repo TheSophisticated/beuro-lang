@@ -1,6 +1,8 @@
 use crate::token::{
     Token,
-    TokenType::{IntLit, Return, Semi},
+    TokenType::{
+        CloseParenthesis, Declare, Equal, Identifier, IntLit, OpenParenthesis, Return, Semi,
+    },
 };
 
 pub struct Tokenizer {
@@ -20,12 +22,12 @@ impl Tokenizer {
         let mut tokens: Vec<Token> = Vec::new();
         let mut buf = String::new();
 
-        while self.look_ahead(1).is_some() {
+        while self.look_ahead(0).is_some() {
             //Check for Keyword
-            if self.look_ahead(1).unwrap().is_alphabetic() || self.look_ahead(1).unwrap() == '_' {
+            if self.look_ahead(0).unwrap().is_alphabetic() || self.look_ahead(0).unwrap() == '_' {
                 buf.push(self.consume_char());
 
-                while self.look_ahead(1).is_some() && self.look_ahead(1).unwrap().is_alphanumeric()
+                while self.look_ahead(0).is_some() && self.look_ahead(0).unwrap().is_alphanumeric()
                 {
                     buf.push(self.consume_char());
                 }
@@ -38,15 +40,26 @@ impl Tokenizer {
 
                     buf.clear();
                     continue;
+                } else if buf == "DECLARE" {
+                    tokens.push(Token {
+                        token_type: Declare,
+                        token_value: None,
+                    });
+                    buf.clear();
+                    continue;
                 } else {
-                    println!("There was an error detecting the keyword!");
+                    tokens.push(Token {
+                        token_type: Identifier,
+                        token_value: Some(std::mem::take(&mut buf)),
+                    });
+                    continue;
                 }
             }
             //Checking for Integer Literal
-            else if self.look_ahead(1).unwrap().is_ascii_digit() {
+            else if self.look_ahead(0).unwrap().is_ascii_digit() {
                 buf.push(self.consume_char());
 
-                while self.look_ahead(1).is_some() && self.look_ahead(1).unwrap().is_ascii_digit() {
+                while self.look_ahead(0).is_some() && self.look_ahead(0).unwrap().is_ascii_digit() {
                     buf.push(self.consume_char());
                 }
 
@@ -56,8 +69,24 @@ impl Tokenizer {
                 });
                 continue;
             }
+            //Check for Open Parenthesis
+            else if self.look_ahead(0).unwrap() == '(' {
+                self.consume_char();
+                tokens.push(Token {
+                    token_type: OpenParenthesis,
+                    token_value: None,
+                });
+            }
+            //Check for Closing Parenthesis
+            else if self.look_ahead(0).unwrap() == ')' {
+                self.consume_char();
+                tokens.push(Token {
+                    token_type: CloseParenthesis,
+                    token_value: None,
+                });
+            }
             //Check for Semi-Colon
-            else if self.look_ahead(1).unwrap() == ';' {
+            else if self.look_ahead(0).unwrap() == ';' {
                 buf.push(self.consume_char());
                 tokens.push(Token {
                     token_type: Semi,
@@ -65,8 +94,17 @@ impl Tokenizer {
                 });
                 continue;
             }
+            //Check for Equals
+            else if self.look_ahead(0).unwrap() == '=' {
+                buf.push(self.consume_char());
+                tokens.push(Token {
+                    token_type: Equal,
+                    token_value: None,
+                });
+                continue;
+            }
             //Check for Space
-            else if self.look_ahead(1).unwrap().is_whitespace() {
+            else if self.look_ahead(0).unwrap().is_whitespace() {
                 self.consume_char();
                 continue;
             } else {
@@ -90,7 +128,7 @@ impl Tokenizer {
         if self.idx + ahead >= self.src_code.len() {
             None
         } else {
-            Some(self.src_code[self.idx])
+            Some(self.src_code[self.idx + ahead])
         }
     }
 }

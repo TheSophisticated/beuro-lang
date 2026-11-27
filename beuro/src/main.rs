@@ -5,7 +5,6 @@ mod token;
 mod tokenizer;
 
 use codegen::CodeGenerator;
-use nodes::NodeExit;
 use parser::Parser;
 use std::env;
 use std::fs;
@@ -15,6 +14,8 @@ use std::process;
 use std::process::Command;
 use token::Token;
 use tokenizer::Tokenizer;
+
+use crate::nodes::NodeProgram;
 
 fn main() {
     let args: Vec<String> = env::args().collect();
@@ -31,18 +32,18 @@ fn main() {
     let tokens: Vec<Token> = tokenizer.tokenize();
 
     let mut parser: Parser = Parser::new(tokens);
-    let tree: Option<NodeExit> = parser.parse();
+    let tree: Option<NodeProgram> = parser.parse_program();
 
     if tree.is_none() {
-        println!("No Return Statement!");
+        println!("Parsing Failed!");
         process::exit(1);
     }
 
-    let generator: CodeGenerator = CodeGenerator::new(tree.unwrap());
-    let asm: String = generator.generate_asm();
+    let mut generator: CodeGenerator = CodeGenerator::new(tree.unwrap());
+    generator.generate_asm();
 
     let mut file = File::create("out.asm").unwrap();
-    file.write_all(asm.as_bytes()).unwrap();
+    file.write_all(generator.output.as_bytes()).unwrap();
 
     let _exec_command = Command::new("nasm")
         .args(["-f", "elf64", "out.asm", "-o", "out.o"])
