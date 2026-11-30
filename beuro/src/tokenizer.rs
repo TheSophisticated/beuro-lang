@@ -92,6 +92,7 @@ impl Tokenizer {
                     token_type: Semi,
                     token_value: None,
                 });
+                buf.clear();
                 continue;
             }
             //Check for Equals
@@ -101,6 +102,7 @@ impl Tokenizer {
                     token_type: Equal,
                     token_value: None,
                 });
+                buf.clear();
                 continue;
             }
             //Check for Space
@@ -124,7 +126,6 @@ impl Tokenizer {
     }
 
     fn look_ahead(&mut self, ahead: usize) -> Option<char> {
-        //Keep an eye on this, not sure about the >=
         if self.idx + ahead >= self.src_code.len() {
             None
         } else {
