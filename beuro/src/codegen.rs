@@ -1,6 +1,8 @@
+use crate::nodes::FillType;
 use crate::nodes::{ExpressionType, NodeExpr, NodeProgram, NodeStatement, StatementType};
 
 use std::collections::HashMap;
+use std::collections::HashSet;
 use std::process;
 
 struct Variable {
@@ -12,6 +14,7 @@ pub struct CodeGenerator {
     stack_size: isize,
     pub output: String,
     identifier_map: HashMap<String, Variable>,
+    application_map: HashSet<String>,
 }
 
 impl CodeGenerator {
@@ -21,6 +24,7 @@ impl CodeGenerator {
             stack_size: 0,
             output: String::new(),
             identifier_map: HashMap::new(),
+            application_map: HashSet::new(),
         }
     }
 
@@ -56,13 +60,28 @@ impl CodeGenerator {
         if let StatementType::NodeStatmentExit(exit_node) = &statement.statement_type {
             self.generate_expr(&exit_node.expr);
 
-            self.output.push_str(concat!("    mov rax, 60\n"));
+            self.output.push_str("    mov rax, 60\n");
             self.pop(String::from("rdi"));
-            self.output.push_str(concat!("    syscall"));
+            self.output.push_str("    syscall");
         }
         //Check for Declare Statement
         else if let StatementType::NodeStatementDeclare(declare_node) = &statement.statement_type
         {
+            if !self
+                .application_map
+                .contains(&declare_node.app_identifier.token_value.clone().unwrap())
+            {
+                println!(
+                    "Unfilled Form: {} when declaring variable!",
+                    declare_node.app_identifier.token_value.clone().unwrap()
+                );
+                process::exit(1);
+            }
+
+            //Remove Form from map so they have to fill it again
+            self.application_map
+                .remove(&declare_node.app_identifier.token_value.clone().unwrap());
+
             //Check if Identifier already exists
             if self
                 .identifier_map
@@ -75,7 +94,6 @@ impl CodeGenerator {
                 process::exit(1);
             }
 
-            //Might produce off by 1 error in stack
             self.generate_expr(&declare_node.expression);
             self.identifier_map.insert(
                 declare_node.identifier.token_value.clone().unwrap(),
@@ -83,6 +101,36 @@ impl CodeGenerator {
                     stack_offset: self.stack_size,
                 },
             );
+        } else if let StatementType::NodeStatementFill(fill_node) = &statement.statement_type {
+            if let FillType::FillApplication(app_node) = &fill_node.fill_type {
+                if self
+                    .application_map
+                    .contains(&app_node.identifier.token_value.clone().unwrap())
+                {
+                    println!(
+                        "Application Already Exists: {}\n",
+                        app_node.identifier.token_value.clone().unwrap(),
+                    );
+                    process::exit(1);
+                }
+
+                self.application_map
+                    .insert(app_node.identifier.token_value.clone().unwrap());
+            } else if let FillType::FillForm(form_node) = &fill_node.fill_type {
+                if self
+                    .application_map
+                    .contains(&form_node.identifier.token_value.clone().unwrap())
+                {
+                    println!(
+                        "Form Already Exists: {}\n",
+                        form_node.identifier.token_value.clone().unwrap(),
+                    );
+                    process::exit(1);
+                }
+
+                self.application_map
+                    .insert(form_node.identifier.token_value.clone().unwrap());
+            }
         }
     }
 

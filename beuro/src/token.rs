@@ -8,6 +8,10 @@ pub enum TokenType {
     Identifier,
     Declare,
     Equal,
+    Fill,
+    Form,
+    Application,
+    With,
 }
 
 #[derive(Clone, PartialEq, Debug)]

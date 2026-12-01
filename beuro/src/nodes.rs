@@ -7,11 +7,18 @@ pub enum ExpressionType {
     Identifier(Token),
 }
 
+#[derive(PartialEq)]
+pub enum FillType {
+    FillApplication(NodeApplication),
+    FillForm(NodeForm),
+}
+
 //Statement Types
 #[derive(PartialEq)]
 pub enum StatementType {
     NodeStatmentExit(NodeExit),
     NodeStatementDeclare(NodeDeclare),
+    NodeStatementFill(NodeFill),
 }
 
 #[derive(PartialEq)]
@@ -35,5 +42,21 @@ pub struct NodeExit {
 #[derive(PartialEq)]
 pub struct NodeDeclare {
     pub identifier: Token,
+    pub app_identifier: Token,
     pub expression: NodeExpr,
+}
+
+#[derive(PartialEq)]
+pub struct NodeFill {
+    pub fill_type: FillType,
+}
+
+#[derive(PartialEq, Clone)]
+pub struct NodeApplication {
+    pub identifier: Token,
+}
+
+#[derive(PartialEq)]
+pub struct NodeForm {
+    pub identifier: Token,
 }

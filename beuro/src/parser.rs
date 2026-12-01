@@ -1,4 +1,9 @@
-use crate::nodes::{ExpressionType, NodeDeclare, NodeProgram, NodeStatement, StatementType};
+use crate::nodes::FillType::{FillApplication, FillForm};
+use crate::nodes::StatementType::NodeStatementFill;
+use crate::nodes::{
+    ExpressionType, NodeApplication, NodeDeclare, NodeFill, NodeForm, NodeProgram, NodeStatement,
+    StatementType,
+};
 use crate::nodes::{NodeExit, NodeExpr};
 use crate::token::{Token, TokenType};
 
@@ -54,12 +59,18 @@ impl Parser {
         }
         //Parse Variable Declare Statement
         else if self.look_ahead(0).is_some()
-            && self.look_ahead(0).unwrap().token_type == TokenType::Declare
+            && self.look_ahead(0).unwrap().token_type == TokenType::With
             && self.look_ahead(1).is_some()
             && self.look_ahead(1).unwrap().token_type == TokenType::Identifier
             && self.look_ahead(2).is_some()
-            && self.look_ahead(2).unwrap().token_type == TokenType::Equal
+            && self.look_ahead(2).unwrap().token_type == TokenType::Declare
+            && self.look_ahead(3).is_some()
+            && self.look_ahead(3).unwrap().token_type == TokenType::Identifier
+            && self.look_ahead(4).is_some()
+            && self.look_ahead(4).unwrap().token_type == TokenType::Equal
         {
+            self.consume_token();
+            let identifier_app: Token = self.consume_token();
             self.consume_token();
             let identifier_token: Token = self.consume_token();
             self.consume_token();
@@ -68,6 +79,7 @@ impl Parser {
             if node_expression.is_some() {
                 let node_declare = NodeDeclare {
                     identifier: identifier_token,
+                    app_identifier: identifier_app,
                     expression: node_expression.unwrap(),
                 };
 
@@ -85,6 +97,48 @@ impl Parser {
                 self.consume_token();
             } else {
                 println!("Expected ';'");
+                process::exit(1);
+            }
+        } else if self.look_ahead(0).is_some()
+            && self.look_ahead(0).unwrap().token_type == TokenType::Fill
+            && self.look_ahead(1).is_some()
+        {
+            if self.look_ahead(1).unwrap().token_type == TokenType::Application
+                && self.look_ahead(2).is_some()
+                && self.look_ahead(2).unwrap().token_type == TokenType::Identifier
+            {
+                self.consume_token();
+                self.consume_token();
+                let node_application: NodeApplication = NodeApplication {
+                    identifier: self.consume_token(),
+                };
+
+                let node_fill = NodeFill {
+                    fill_type: crate::nodes::FillType::FillApplication(node_application),
+                };
+
+                statement_node = Some(NodeStatement {
+                    statement_type: NodeStatementFill(node_fill),
+                })
+            } else if self.look_ahead(1).unwrap().token_type == TokenType::Form
+                && self.look_ahead(2).is_some()
+                && self.look_ahead(2).unwrap().token_type == TokenType::Identifier
+            {
+                self.consume_token();
+                self.consume_token();
+                let node_form: NodeForm = NodeForm {
+                    identifier: self.consume_token(),
+                };
+
+                let node_fill = NodeFill {
+                    fill_type: FillForm(node_form),
+                };
+
+                statement_node = Some(NodeStatement {
+                    statement_type: NodeStatementFill(node_fill),
+                })
+            } else {
+                println!("Invalid Fill Statement!");
                 process::exit(1);
             }
         }

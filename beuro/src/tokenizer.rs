@@ -1,7 +1,8 @@
 use crate::token::{
     Token,
     TokenType::{
-        CloseParenthesis, Declare, Equal, Identifier, IntLit, OpenParenthesis, Return, Semi,
+        Application, CloseParenthesis, Declare, Equal, Fill, Form, Identifier, IntLit,
+        OpenParenthesis, Return, Semi, With,
     },
 };
 
@@ -43,6 +44,34 @@ impl Tokenizer {
                 } else if buf == "DECLARE" {
                     tokens.push(Token {
                         token_type: Declare,
+                        token_value: None,
+                    });
+                    buf.clear();
+                    continue;
+                } else if buf == "Fill" {
+                    tokens.push(Token {
+                        token_type: Fill,
+                        token_value: None,
+                    });
+                    buf.clear();
+                    continue;
+                } else if buf == "Application" {
+                    tokens.push(Token {
+                        token_type: Application,
+                        token_value: None,
+                    });
+                    buf.clear();
+                    continue;
+                } else if buf == "Form" {
+                    tokens.push(Token {
+                        token_type: Form,
+                        token_value: None,
+                    });
+                    buf.clear();
+                    continue;
+                } else if buf == "With" {
+                    tokens.push(Token {
+                        token_type: With,
                         token_value: None,
                     });
                     buf.clear();
